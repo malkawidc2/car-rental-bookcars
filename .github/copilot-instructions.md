@@ -1,0 +1,22 @@
+**BookCars Copilot Guide**
+- BookCars is a monorepo: `backend/` (Node + Express + MongoDB), `frontend/` (Vite + React web app), `admin/` (Vite + React admin panel), `mobile/` (Expo React Native), and shared packages under `packages/`.
+- Shared TypeScript types and helpers live in `packages/bookcars-types` and `packages/bookcars-helper`; import them via the custom aliases `:bookcars-types`, `:bookcars-helper`, etc. configured in each `tsconfig`.
+- The backend bootstraps from `backend/src/index.ts`, builds the Express app in `backend/src/app.ts`, and wires routes from `backend/src/routes/*` using configs in `backend/src/config/*Routes.config.ts`.
+- Environment values all use the `BC_` prefix and are surfaced through `backend/src/config/env.config.ts`; never hard-code secrets—extend that module and update `.env.example` files instead.
+- `backend/src/utils/databaseHelper.ts` handles Mongo connection, TTL indexes, and seeding defaults; invoke its helpers rather than touching Mongoose connection state directly.
+- Static files (avatars, cars, licenses, etc.) are served from the CDN paths defined in env vars and created at startup via `helper.mkdir`; keep new asset categories consistent with that flow.
+- Authentication and authorization rely on cookies (`COOKIE_OPTIONS`) plus JWT headers; reuse `authJwt.verifyToken` middleware for protected routes.
+- Email flows depend on nodemailer and HTML snippets embedded in controllers (see `userController.ts`); new emails must use localized strings from `backend/src/lang/i18n`.
+- Payments integrate with Stripe and PayPal; reusing the helpers in `backend/src/payment/` ensures correct session expiry and logging.
+- Sentry monitoring is optional; check `ENABLE_SENTRY` and associated DSN settings before adding instrumentation.
+- Backend scripts: `npm run dev` (nodemon), `npm start` (build + run), `npm run test` (build + jest with coverage), `npm run reset/setup` (seed data). Jest uses the compiled output, so respect the build step.
+- Web apps (`frontend/`, `admin/`) require `npm run ts:build` before `npm run dev` or `npm run build`; Vite serves on ports 3002/3001 by default and reads `.env` prefixed with `VITE_BC_`.
+- Frontend services reside in `src/services`, keeping API calls isolated; UI is mostly Material UI (`@mui/*`) with localized strings under `src/lang`.
+- The Expo app (`mobile/`) starts via `npm run start`; it shares helpers/types through the same package aliases and expects EAS to run `npm run install:dependencies`.
+- Linting happens per project via `npm run lint`; the root `pre-commit.js` orchestrates lint, type, and size checks (optionally inside Docker). Update that script if you add new packages.
+- Docker dev stack (`docker-compose.dev.yml`) spins up Mongo, mongo-express, and dev containers per app. Keep service names consistent with the pre-commit containers and mounted `cdn` volume.
+- Deployment helpers live in `__scripts/`; reuse those shell scripts instead of crafting ad-hoc commands when touching CI/CD logic.
+- Winston logger configuration is in `backend/src/utils/logger.ts`; prefer those helpers over `console.*` to keep log formatting and transports aligned.
+- When extending the domain model, add schemas under `backend/src/models`, expose Mongoose indexes, and wire CRUD endpoints through the matching route/controller/config pattern.
+- Tests live in `backend/__tests__` and rely on fixtures under `__tests__/img` and `__tests__/contracts`; maintain parity between controllers and tests when changing payload shapes.
+- For new shared functionality, favor `packages/` to avoid duplication across web, admin, and mobile clients, and update dependent `tsconfig.references` if you add new local packages.
